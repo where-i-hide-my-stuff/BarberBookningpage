@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #16161a;
+  --color-surface: #1f1f25;
+  --color-cream: #f4efe6;
+  --color-stone: #a8a39a;
+  --color-brass: #c49a4a;
+  --color-brass-light: #d8b36a;
+  --color-success: #5e9e72;
+  --color-danger: #c45a4a;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  --radius-card: 8px;
+  --radius-button: 6px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
