@@ -3,9 +3,12 @@
 Barbershop booking website. Customers pick a service, barber, date and time slot. The database itself prevents double bookings.
 
 ## Stack
-- Frontend: React 19, TypeScript, Vite, Tailwind CSS v4 (theme tokens in `src/index.css`)
+- Frontend: React 19, TypeScript, Vite, Tailwind CSS v4 (theme tokens in `src/app/index.css`)
+- UI: shadcn/ui-style components in `src/shared/ui` (Radix Slot, class-variance-authority)
+- Data: TanStack Query (key factories, `queryOptions`), responses validated with Zod
+- Forms: React Hook Form + Zod
+- URL state: nuqs (the booking choices live in the URL, so Back, refresh and shared links work)
 - Backend: Node, Hono, PostgreSQL (`server/`)
-- Validation: Zod on both sides
 
 ## Run it locally
 
@@ -30,11 +33,26 @@ Open the site, click "Book now", and make a booking.
 
 Without Docker: create a database, then run `db/schema.sql` and `db/seed.sql` with `psql -f`.
 
+## Project structure
+
+Feature-based, with imports flowing one way: `app` to `pages` to `features` to `entities` to `shared`.
+
+```
+src/
+  app/        entry point, providers, layout, global CSS
+  pages/      thin screens that compose features
+  features/   booking/  (components, queries, schemas, URL state; public API in index.ts)
+  entities/   service/, barber/  (schema + queries, reused by features and pages)
+  shared/     ui/ (Button, Card, Input, Field), lib/ (format, router, cn), api/
+server/       Hono API, slot logic and tests
+db/           schema.sql, seed.sql
+```
+
 ## Tests
 ```
-cd server && npm test
+npm test                 # booking flow: all four steps, validation, "slot just taken", shared links
+cd server && npm test    # time-slot logic: hours, service length, busy times, past times, winter/summer time
 ```
-Covers the time-slot logic: working hours, service length, existing bookings, past times, and winter/summer time.
 
 ## API
 

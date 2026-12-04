@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  /* Semantic tokens (same names shadcn/ui components expect) */
+  --color-background: #16161a;
+  --color-foreground: #f4efe6;
+  --color-card: #1f1f25;
+  --color-card-foreground: #f4efe6;
+  --color-muted: #1f1f25;
+  --color-muted-foreground: #a8a39a;
+  --color-primary: #c49a4a;
+  --color-primary-hover: #d8b36a;
+  --color-primary-foreground: #16161a;
+  --color-border: #ffffff1f;
+  --color-input: #ffffff33;
+  --color-ring: #c49a4a;
+  --color-destructive: #c45a4a;
+  --color-success: #5e9e72;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  /* Cards 8px, buttons and inputs 6px */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
