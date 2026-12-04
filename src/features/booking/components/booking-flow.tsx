@@ -17,13 +17,19 @@ type Done = {
   reference: number;
   startsAt: string;
   name: string;
+  signedIn: boolean;
   serviceName: string;
   barberName: string;
 };
 
 const DEFAULT_TIMEZONE = "Asia/Beirut";
 
-export function BookingFlow() {
+type Props = {
+  /** Passed in by the page, because features do not import each other. */
+  user: { fullName: string } | null;
+};
+
+export function BookingFlow({ user }: Props) {
   const [params, setParams] = useBookingParams();
   const [notice, setNotice] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
@@ -45,17 +51,18 @@ export function BookingFlow() {
   // The URL decides the step, so deep links and the Back button just work.
   const step = !service ? 0 : !barber ? 1 : !params.time ? 2 : 3;
 
-  function submit(values: ContactValues) {
+  function submit(values: ContactValues | null) {
     if (!service || !barber || !params.time) return;
     createAppointment.mutate(
-      { ...values, serviceId: service.id, barberId: barber.id, startsAt: params.time },
+      { contact: values ?? undefined, serviceId: service.id, barberId: barber.id, startsAt: params.time },
       {
         onSuccess: (c) => {
           setNotice(null);
           setDone({
             reference: c.id,
             startsAt: c.startsAt,
-            name: values.name,
+            name: user?.fullName ?? values?.name ?? "",
+            signedIn: user !== null,
             serviceName: service.name,
             barberName: barber.name,
           });
@@ -146,6 +153,7 @@ export function BookingFlow() {
             barberName={barber.name}
             startsAt={params.time}
             timezone={timezone}
+            user={user}
             pending={createAppointment.isPending}
             onSubmit={submit}
             onBack={() => void setParams({ time: null })}

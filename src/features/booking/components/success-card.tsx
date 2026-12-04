@@ -1,8 +1,10 @@
 import { formatLongDate, formatTime } from "@/shared/lib/format";
+import { Link } from "@/shared/lib/router";
 import { Button } from "@/shared/ui/button";
 
 type Props = {
   name: string;
+  signedIn: boolean;
   serviceName: string;
   barberName: string;
   startsAt: string;
@@ -11,7 +13,7 @@ type Props = {
   onReset: () => void;
 };
 
-export function SuccessCard({ name, serviceName, barberName, startsAt, timezone, reference, onReset }: Props) {
+export function SuccessCard({ name, signedIn, serviceName, barberName, startsAt, timezone, reference, onReset }: Props) {
   return (
     <section role="status" className="rounded-lg border border-success/50 bg-card p-8">
       <p className="text-xs font-medium uppercase tracking-[0.25em] text-success">Booked</p>
@@ -23,9 +25,16 @@ export function SuccessCard({ name, serviceName, barberName, startsAt, timezone,
         {formatLongDate(startsAt, timezone)} at {formatTime(startsAt, timezone)}
       </p>
       <p className="mt-1 text-sm tabular-nums text-muted-foreground">Booking reference #{reference}</p>
-      <Button variant="outline" className="mt-8" onClick={onReset}>
-        Book Another Appointment
-      </Button>
+      <div className="mt-8 flex flex-wrap items-center gap-3">
+        <Button variant="outline" onClick={onReset}>
+          Book Another Appointment
+        </Button>
+        {signedIn && (
+          <Button asChild variant="ghost">
+            <Link href="/appointments">View My Appointments</Link>
+          </Button>
+        )}
+      </div>
     </section>
   );
 }

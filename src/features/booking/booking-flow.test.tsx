@@ -32,10 +32,10 @@ function stubApi(bookingStatus: 201 | 409 = 201) {
   return posts;
 }
 
-const renderFlow = () =>
+const renderFlow = (user: { fullName: string } | null = null) =>
   render(
     <TestProviders>
-      <BookingFlow />
+      <BookingFlow user={user} />
     </TestProviders>,
   );
 
@@ -82,6 +82,22 @@ describe("BookingFlow", () => {
       guestName: "Rami Khoury",
       guestPhone: "+961 70 123456",
     });
+  });
+
+  it("books in one click for a signed-in customer, with no contact form", async () => {
+    const posts = stubApi();
+    const user = userEvent.setup();
+    renderFlow({ fullName: "Rami Khoury" });
+    await pickThroughToConfirm(user);
+
+    expect(screen.queryByLabelText("Your Name")).not.toBeInTheDocument();
+    expect(screen.getByText("Rami Khoury")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Confirm Booking" }));
+    expect(await screen.findByText(/See you soon, Rami Khoury/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View My Appointments" })).toHaveAttribute("href", "/appointments");
+    expect(posts[0]).toMatchObject({ serviceId: 1, barberId: 1, startsAt: SLOT.startsAt });
+    expect(posts[0]).not.toHaveProperty("guestName");
   });
 
   it("goes back to the time step with a message when the slot was just taken", async () => {

@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Pool } from "pg";
+import { userFromRequest } from "./auth";
+import { authRoutes } from "./auth-routes";
 import { addDays, computeSlots, localDateOf, weekdayOf, zonedToUtc } from "./slots";
 
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD");
@@ -15,13 +17,15 @@ const bookingBody = z.object({
   serviceId: z.number().int().positive(),
   barberId: z.number().int().positive(),
   startsAt: z.string().datetime(),
-  guestName: z.string().trim().min(2).max(100),
-  guestPhone: z.string().trim().regex(/^[+0-9\s-]{7,20}$/, "Enter a valid phone number"),
+  // Required only when nobody is signed in
+  guestName: z.string().trim().min(2).max(100).optional(),
+  guestPhone: z.string().trim().regex(/^[+0-9\s-]{7,20}$/, "Enter a valid phone number").optional(),
   notes: z.string().trim().max(500).optional(),
 });
 
-export function createApp(pool: Pool, tz: string) {
+export function createApp(pool: Pool, tz: string, options: { secureCookies?: boolean } = {}) {
   const app = new Hono();
+  app.route("/api/auth", authRoutes(pool, { secureCookies: options.secureCookies ?? false }));
 
   /** Free slots for one barber, one service, one date. null = barber/service pair not valid. */
   async function loadSlots(barberId: number, serviceId: number, date: string) {
@@ -120,6 +124,11 @@ export function createApp(pool: Pool, tz: string) {
     if (!parsed.success) return c.json({ error: "Invalid booking", details: parsed.error.issues }, 400);
     const b = parsed.data;
 
+    const user = await userFromRequest(pool, c);
+    if (!user && (!b.guestName || !b.guestPhone)) {
+      return c.json({ error: "Enter your name and phone number, or log in." }, 400);
+    }
+
     // Only accept times the server itself would offer, never arbitrary ones.
     const startsAt = new Date(b.startsAt);
     const available = await loadSlots(b.barberId, b.serviceId, localDateOf(startsAt, tz));
@@ -130,10 +139,19 @@ export function createApp(pool: Pool, tz: string) {
     try {
       const { rows } = await pool.query(
         `INSERT INTO appointments
-           (barber_id, service_id, guest_name, guest_phone, notes, starts_at, ends_at, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, 'confirmed')
+           (customer_id, barber_id, service_id, guest_name, guest_phone, notes, starts_at, ends_at, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'confirmed')
          RETURNING id`,
-        [b.barberId, b.serviceId, b.guestName, b.guestPhone, b.notes ?? null, slot.startsAt, slot.endsAt],
+        [
+          user?.id ?? null,
+          b.barberId,
+          b.serviceId,
+          user ? null : b.guestName,
+          user ? null : b.guestPhone,
+          b.notes ?? null,
+          slot.startsAt,
+          slot.endsAt,
+        ],
       );
       return c.json({ id: rows[0].id, startsAt: slot.startsAt, endsAt: slot.endsAt }, 201);
     } catch (err) {
@@ -143,6 +161,57 @@ export function createApp(pool: Pool, tz: string) {
       }
       throw err;
     }
+  });
+
+  // ---------- the signed-in customer's own appointments ----------
+
+  app.get("/api/appointments/mine", async (c) => {
+    const user = await userFromRequest(pool, c);
+    if (!user) return c.json({ error: "Log in to see your appointments." }, 401);
+    const { rows } = await pool.query(
+      `SELECT a.id, a.starts_at, a.ends_at, a.status,
+              s.name AS service_name, s.price, b.name AS barber_name
+         FROM appointments a
+         JOIN services s ON s.id = a.service_id
+         JOIN barbers b ON b.id = a.barber_id
+        WHERE a.customer_id = $1
+        ORDER BY a.starts_at DESC`,
+      [user.id],
+    );
+    return c.json({
+      timezone: tz,
+      appointments: rows.map((r) => ({
+        id: r.id,
+        startsAt: r.starts_at.toISOString(),
+        endsAt: r.ends_at.toISOString(),
+        status: r.status,
+        serviceName: r.service_name,
+        price: Number(r.price),
+        barberName: r.barber_name,
+      })),
+    });
+  });
+
+  app.post("/api/appointments/:id/cancel", async (c) => {
+    const user = await userFromRequest(pool, c);
+    if (!user) return c.json({ error: "Log in to manage your appointments." }, 401);
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id <= 0) return c.json({ error: "Appointment not found." }, 404);
+
+    // Scoped to the owner, so someone else's id looks exactly like a missing one.
+    const found = await pool.query(
+      `SELECT status, starts_at FROM appointments WHERE id = $1 AND customer_id = $2`,
+      [id, user.id],
+    );
+    const appt = found.rows[0];
+    if (!appt) return c.json({ error: "Appointment not found." }, 404);
+    if (appt.status === "cancelled") return c.json({ error: "That appointment is already cancelled." }, 409);
+    if (appt.status === "completed" || appt.starts_at <= new Date()) {
+      return c.json({ error: "Past appointments can’t be cancelled." }, 409);
+    }
+
+    await pool.query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [id]);
+    return c.json({ id, status: "cancelled" });
   });
 
   app.onError((err, c) => {

@@ -28,8 +28,10 @@ export type SlotsResponse = z.infer<typeof slotsResponseSchema>;
 export type Confirmation = z.infer<typeof confirmationSchema>;
 export type ContactValues = z.infer<typeof contactSchema>;
 
-export type BookingRequest = ContactValues & {
+export type BookingRequest = {
   serviceId: number;
   barberId: number;
   startsAt: string;
+  /** Only for guests. Signed-in customers are identified by their session. */
+  contact?: ContactValues;
 };

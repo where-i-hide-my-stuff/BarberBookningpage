@@ -16,6 +16,15 @@ CREATE TABLE users (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Login sessions. Only a SHA-256 hash of the cookie token is stored, so a leaked
+-- database does not leak usable sessions.
+CREATE TABLE sessions (
+    token_hash CHAR(64) PRIMARY KEY,
+    user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
 CREATE TABLE barbers (
     id        SERIAL PRIMARY KEY,
     user_id   INT UNIQUE REFERENCES users(id) ON DELETE SET NULL,
@@ -91,5 +100,6 @@ CREATE TABLE gallery_items (
 );
 
 CREATE INDEX idx_appointments_customer ON appointments(customer_id);
+CREATE INDEX idx_sessions_user ON sessions(user_id);
 CREATE INDEX idx_appointments_barber_time ON appointments(barber_id, starts_at);
 CREATE INDEX idx_working_hours_barber ON working_hours(barber_id);

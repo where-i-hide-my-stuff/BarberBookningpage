@@ -10,9 +10,9 @@ export type SlotsParams = { barberId: number; serviceId: number; date: string };
 export const fetchSlots = ({ barberId, serviceId, date }: SlotsParams, signal?: AbortSignal) =>
   fetchJson(`/api/slots?barberId=${barberId}&serviceId=${serviceId}&date=${date}`, slotsResponseSchema, { signal });
 
-export const postAppointment = ({ name, phone, ...rest }: BookingRequest) =>
+export const postAppointment = ({ contact, ...rest }: BookingRequest) =>
   fetchJson("/api/appointments", confirmationSchema, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...rest, guestName: name, guestPhone: phone }),
+    body: JSON.stringify({ ...rest, guestName: contact?.name, guestPhone: contact?.phone }),
   });

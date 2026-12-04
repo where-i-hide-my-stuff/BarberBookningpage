@@ -13,12 +13,14 @@ type Props = {
   barberName: string;
   startsAt: string;
   timezone: string;
+  /** Signed-in customer: no contact form needed. */
+  user: { fullName: string } | null;
   pending: boolean;
-  onSubmit: (values: ContactValues) => void;
+  onSubmit: (values: ContactValues | null) => void;
   onBack: () => void;
 };
 
-export function ConfirmStep({ serviceName, price, barberName, startsAt, timezone, pending, onSubmit, onBack }: Props) {
+export function ConfirmStep({ serviceName, price, barberName, startsAt, timezone, user, pending, onSubmit, onBack }: Props) {
   const {
     register,
     handleSubmit,
@@ -42,7 +44,28 @@ export function ConfirmStep({ serviceName, price, barberName, startsAt, timezone
         <p className="mt-2 font-semibold tabular-nums text-primary">{formatPrice(price)}</p>
       </Card>
 
-      {/* handleSubmit focuses the first invalid field automatically */}
+      {user ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit(null);
+          }}
+          className="mt-6"
+        >
+          <p className="text-sm text-muted-foreground">
+            Booking as <span className="text-foreground">{user.fullName}</span>.
+          </p>
+          <div className="mt-4 flex items-center gap-4">
+            <Button type="submit" disabled={pending}>
+              {pending ? "Booking…" : "Confirm Booking"}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+              <span aria-hidden="true">&larr;</span> Change Time
+            </Button>
+          </div>
+        </form>
+      ) : (
+      /* handleSubmit focuses the first invalid field automatically */
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6">
         <Field id="name" label="Your Name" error={errors.name?.message}>
           <Input
@@ -78,6 +101,7 @@ export function ConfirmStep({ serviceName, price, barberName, startsAt, timezone
           </Button>
         </div>
       </form>
+      )}
     </section>
   );
 }

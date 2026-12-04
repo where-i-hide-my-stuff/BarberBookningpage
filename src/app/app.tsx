@@ -1,18 +1,28 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
+import { AppointmentsPage } from "@/pages/appointments-page";
+import { LoginPage, RegisterPage } from "@/pages/auth-pages";
 import { BookingPage } from "@/pages/booking-page";
 import { HomePage } from "@/pages/home-page";
-import { Layout } from "./layout";
 import { usePathname } from "@/shared/lib/router";
+import { Layout } from "./layout";
 
-const BOOKING_PATH = "/book";
+type Route = { title: string; element: ReactNode };
+
+const ROUTES: Record<string, Route> = {
+  "/": { title: "Blade & Co. | Barbershop", element: <HomePage /> },
+  "/book": { title: "Book a Visit | Blade & Co.", element: <BookingPage /> },
+  "/login": { title: "Log In | Blade & Co.", element: <LoginPage /> },
+  "/register": { title: "Create an Account | Blade & Co.", element: <RegisterPage /> },
+  "/appointments": { title: "My Appointments | Blade & Co.", element: <AppointmentsPage /> },
+};
 
 export default function App() {
   const pathname = usePathname();
-  const isBooking = pathname === BOOKING_PATH;
+  const route = ROUTES[pathname] ?? ROUTES["/"];
 
   useEffect(() => {
-    document.title = isBooking ? "Book a Visit | Blade & Co." : "Blade & Co. | Barbershop";
-  }, [isBooking]);
+    document.title = route.title;
+  }, [route.title]);
 
-  return <Layout>{isBooking ? <BookingPage /> : <HomePage />}</Layout>;
+  return <Layout>{route.element}</Layout>;
 }

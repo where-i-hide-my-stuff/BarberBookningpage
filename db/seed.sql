@@ -1,8 +1,5 @@
 -- Sample data for development. Run after schema.sql.
--- The admin password_hash below is a placeholder; replace it with a real hash.
-
-INSERT INTO users (full_name, email, password_hash, role) VALUES
-  ('Admin', 'admin@bladeandco.test', 'REPLACE_WITH_REAL_HASH', 'admin');
+-- Customers register through the website. The admin account is created with the admin dashboard.
 
 INSERT INTO services (name, description, price, duration_minutes) VALUES
   ('Classic Cut', 'Scissor or clipper cut with a clean finish.', 25.00, 30),

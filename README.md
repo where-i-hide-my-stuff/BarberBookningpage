@@ -9,6 +9,7 @@ Barbershop booking website. Customers pick a service, barber, date and time slot
 - Forms: React Hook Form + Zod
 - URL state: nuqs (the booking choices live in the URL, so Back, refresh and shared links work)
 - Backend: Node, Hono, PostgreSQL (`server/`)
+- Accounts: scrypt password hashing and database-backed session cookies (no extra auth library)
 
 ## Run it locally
 
@@ -29,7 +30,9 @@ npm install
 npm run dev
 ```
 
-Open the site, click "Book now", and make a booking.
+Open the site, click "Book Now", and make a booking. Create an account to book in one click and manage your appointments.
+
+If you set up the database before accounts existed, recreate it so the new `sessions` table is added: `docker compose down -v`, then `docker compose up -d`.
 
 Without Docker: create a database, then run `db/schema.sql` and `db/seed.sql` with `psql -f`.
 
@@ -41,8 +44,8 @@ Feature-based, with imports flowing one way: `app` to `pages` to `features` to `
 src/
   app/        entry point, providers, layout, global CSS
   pages/      thin screens that compose features
-  features/   booking/  (components, queries, schemas, URL state; public API in index.ts)
-  entities/   service/, barber/  (schema + queries, reused by features and pages)
+  features/   booking/, auth/, my-appointments/  (components, queries, schemas; public API in index.ts)
+  entities/   service/, barber/, user/  (schema + queries, reused by features and pages)
   shared/     ui/ (Button, Card, Input, Field), lib/ (format, router, cn), api/
 server/       Hono API, slot logic and tests
 db/           schema.sql, seed.sql
@@ -50,8 +53,13 @@ db/           schema.sql, seed.sql
 
 ## Tests
 ```
-npm test                 # booking flow: all four steps, validation, "slot just taken", shared links
-cd server && npm test    # time-slot logic: hours, service length, busy times, past times, winter/summer time
+npm test                 # booking flow, login and register forms, my appointments with two-step cancel
+cd server && npm test    # slot logic, password hashing, login limiter
+```
+The server also has integration tests that run against a real database. They are skipped unless `DATABASE_URL` is set (and the schema and seed are loaded):
+```
+cd server
+DATABASE_URL=postgres://bladeandco:bladeandco@localhost:5432/bladeandco npm test
 ```
 
 ## API
@@ -61,9 +69,31 @@ cd server && npm test    # time-slot logic: hours, service length, busy times, p
 | GET | `/api/services` | Active services with price and duration |
 | GET | `/api/barbers?serviceId=` | Barbers who offer a service |
 | GET | `/api/slots?barberId=&serviceId=&date=YYYY-MM-DD` | Free time slots for that day |
-| POST | `/api/appointments` | Book a slot (guest name and phone) |
+| POST | `/api/appointments` | Book a slot (guests give name and phone; signed-in customers do not) |
+| POST | `/api/auth/register` | Create an account and sign in |
+| POST | `/api/auth/login` | Sign in |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | The signed-in user, or `{"user": null}` |
+| GET | `/api/appointments/mine` | The signed-in customer's appointments |
+| POST | `/api/appointments/:id/cancel` | Cancel one of your own future appointments |
 
 The server only accepts start times it would itself offer, and the `no_double_booking` constraint in `db/schema.sql` rejects overlapping bookings even if two people book at the same instant. The shop timezone is set with `SHOP_TIMEZONE` (default `Asia/Beirut`).
+
+## Pages
+
+| Path | Page |
+|---|---|
+| `/` | Home with the service list |
+| `/book` | 4-step booking flow (state is kept in the URL) |
+| `/login`, `/register` | Account forms; `?next=` returns you to where you were |
+| `/appointments` | Upcoming and past appointments, with cancel |
+
+## Security notes
+- Passwords are hashed with scrypt and a random salt per user; the plain password is never stored or logged.
+- The session cookie is `HttpOnly` and `SameSite=Lax`, and it is `Secure` when `NODE_ENV=production`. The database stores only a SHA-256 hash of the token, so a leaked database does not leak usable sessions. Sessions last 30 days and end on logout.
+- Login gives the same message for an unknown email and a wrong password, and locks an email for 15 minutes after 10 failed attempts (kept in memory, so it resets on server restart).
+- A customer can only see and cancel their own appointments; someone else's id looks like a missing one.
+- Production still needs HTTPS in front of the API.
 
 ## Data model
 ```
@@ -80,7 +110,7 @@ barbers 1 ---- * gallery_items
 ## Roadmap
 - [x] Theme, database, home page
 - [x] API and booking flow
-- [ ] Login, register, "My Appointments" (view and cancel)
+- [x] Login, register, "My Appointments" (view and cancel)
 - [ ] Admin dashboard
 - [ ] Services, Barbers and Gallery pages, reviews
 - [ ] Confirmation by WhatsApp or email

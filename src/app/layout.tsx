@@ -1,8 +1,13 @@
 import type { ReactNode } from "react";
+import { useLogout } from "@/features/auth";
+import { useMe } from "@/entities/user";
+import { Link, navigate } from "@/shared/lib/router";
 import { Button } from "@/shared/ui/button";
-import { Link } from "@/shared/lib/router";
 
 export function Layout({ children }: { children: ReactNode }) {
+  const me = useMe();
+  const logout = useLogout();
+
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -12,7 +17,7 @@ export function Layout({ children }: { children: ReactNode }) {
         Skip to Content
       </a>
 
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
+      <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-6">
         <Link
           href="/"
           translate="no"
@@ -20,9 +25,33 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           Blade &amp; Co.
         </Link>
-        <Button asChild>
-          <Link href="/book">Book Now</Link>
-        </Button>
+
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-1 sm:gap-2">
+          {me.data ? (
+            <>
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/appointments">My Appointments</Link>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={logout.isPending}
+                onClick={() => logout.mutate(undefined, { onSuccess: () => navigate("/") })}
+              >
+                {logout.isPending ? "Logging Out…" : "Log Out"}
+              </Button>
+            </>
+          ) : (
+            !me.isPending && (
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/login">Log In</Link>
+              </Button>
+            )
+          )}
+          <Button asChild>
+            <Link href="/book">Book Now</Link>
+          </Button>
+        </nav>
       </header>
 
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-6">
