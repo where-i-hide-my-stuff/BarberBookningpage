@@ -1,0 +1,18 @@
+# Starts PostgreSQL with the schema and sample data already loaded.
+# Usage: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bladeandco
+      POSTGRES_PASSWORD: bladeandco
+      POSTGRES_DB: bladeandco
+    ports:
+      - "5432:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      # Files here run once, in alphabetical order: schema.sql, then seed.sql
+      - ./db:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  dbdata:

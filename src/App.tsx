@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import BookingPage from "./booking/BookingPage";
+
 const services = [
   { name: "Classic Cut", price: 25, minutes: 30 },
   { name: "Beard Trim", price: 15, minutes: 20 },
@@ -15,7 +18,23 @@ function BookButton() {
   );
 }
 
+function useHash() {
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const onChange = () => {
+      setHash(window.location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  return hash;
+}
+
 export default function App() {
+  const hash = useHash();
+  if (hash === "#booking") return <BookingPage />;
+
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">

@@ -53,7 +53,9 @@ CREATE TABLE working_hours (
 
 CREATE TABLE appointments (
     id          SERIAL PRIMARY KEY,
-    customer_id INT NOT NULL REFERENCES users(id),
+    customer_id INT REFERENCES users(id),          -- NULL for guest bookings
+    guest_name  VARCHAR(100),
+    guest_phone VARCHAR(30),
     barber_id   INT NOT NULL REFERENCES barbers(id),
     service_id  INT NOT NULL REFERENCES services(id),
     starts_at   TIMESTAMPTZ NOT NULL,
@@ -62,6 +64,7 @@ CREATE TABLE appointments (
     notes       TEXT,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (ends_at > starts_at),
+    CHECK (customer_id IS NOT NULL OR (guest_name IS NOT NULL AND guest_phone IS NOT NULL)),
     -- The database itself refuses double bookings for the same barber.
     -- Cancelled appointments do not block the slot.
     CONSTRAINT no_double_booking EXCLUDE USING gist (
