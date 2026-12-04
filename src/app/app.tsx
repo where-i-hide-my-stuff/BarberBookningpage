@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { AdminPage } from "@/pages/admin-page";
 import { AppointmentsPage } from "@/pages/appointments-page";
 import { LoginPage, RegisterPage } from "@/pages/auth-pages";
 import { BookingPage } from "@/pages/booking-page";
@@ -14,6 +15,7 @@ const ROUTES: Record<string, Route> = {
   "/login": { title: "Log In | Blade & Co.", element: <LoginPage /> },
   "/register": { title: "Create an Account | Blade & Co.", element: <RegisterPage /> },
   "/appointments": { title: "My Appointments | Blade & Co.", element: <AppointmentsPage /> },
+  "/admin": { title: "Admin | Blade & Co.", element: <AdminPage /> },
 };
 
 export default function App() {

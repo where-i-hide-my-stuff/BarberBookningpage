@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { formatDayChip, formatTime } from "@/shared/lib/format";
 import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
-import { nextDays } from "../lib/dates";
+import { nextDays } from "@/shared/lib/dates";
 import type { SlotsResponse } from "../schemas";
 
 type Props = {

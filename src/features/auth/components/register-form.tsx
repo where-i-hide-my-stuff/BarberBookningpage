@@ -5,7 +5,7 @@ import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { useRegister } from "../queries";
 import { registerSchema, type RegisterValues } from "../schemas";
-import { FormError } from "./form-error";
+import { FormError } from "@/shared/ui/form-error";
 
 export function RegisterForm({ onSuccess }: { onSuccess: () => void }) {
   const signUp = useRegister();

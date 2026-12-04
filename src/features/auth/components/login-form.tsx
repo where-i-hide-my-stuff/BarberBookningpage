@@ -5,7 +5,7 @@ import { Field } from "@/shared/ui/field";
 import { Input } from "@/shared/ui/input";
 import { useLogin } from "../queries";
 import { loginSchema, type LoginValues } from "../schemas";
-import { FormError } from "./form-error";
+import { FormError } from "@/shared/ui/form-error";
 
 export function LoginForm({ onSuccess }: { onSuccess: () => void }) {
   const login = useLogin();

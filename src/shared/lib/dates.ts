@@ -13,3 +13,9 @@ export function nextDays(count: number): string[] {
 }
 
 export const isDateString = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/** Add (or subtract) whole days from a "YYYY-MM-DD" calendar date. */
+export function addDays(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  return toDateString(new Date(y, m - 1, d + days));
+}

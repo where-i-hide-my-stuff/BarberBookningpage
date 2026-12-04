@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Pool } from "pg";
+import { adminRoutes } from "./admin-routes";
 import { userFromRequest } from "./auth";
 import { authRoutes } from "./auth-routes";
 import { addDays, computeSlots, localDateOf, weekdayOf, zonedToUtc } from "./slots";
@@ -26,6 +27,7 @@ const bookingBody = z.object({
 export function createApp(pool: Pool, tz: string, options: { secureCookies?: boolean } = {}) {
   const app = new Hono();
   app.route("/api/auth", authRoutes(pool, { secureCookies: options.secureCookies ?? false }));
+  app.route("/api/admin", adminRoutes(pool, tz));
 
   /** Free slots for one barber, one service, one date. null = barber/service pair not valid. */
   async function loadSlots(barberId: number, serviceId: number, date: string) {

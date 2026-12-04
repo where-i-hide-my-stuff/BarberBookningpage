@@ -29,6 +29,11 @@ export function Layout({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="flex flex-wrap items-center gap-1 sm:gap-2">
           {me.data ? (
             <>
+              {me.data.role === "admin" && (
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/admin">Admin</Link>
+                </Button>
+              )}
               <Button asChild variant="ghost" size="sm">
                 <Link href="/appointments">My Appointments</Link>
               </Button>
